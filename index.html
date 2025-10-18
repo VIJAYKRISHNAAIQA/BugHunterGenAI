@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BugHunterGenAI - QA Training Shop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --danger-color: #dc2626;
+            --success-color: #16a34a;
+            --warning-color: #ea580c;
+            --dark: #1f2937;
+            --light: #f9fafb;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light);
+            color: var(--dark);
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 100vh;
+            background: var(--dark);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: transform 0.3s;
+        }
+
+        .sidebar.mobile-hidden {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        .nav-section {
+            margin-bottom: 25px;
+        }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #9ca3af;
+            margin-bottom: 10px;
+            letter-spacing: 0.05em;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 12px 15px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            background: rgba(37, 99, 235, 0.2);
+            transform: translateX(5px);
+        }
+
+        .nav-link.active {
+            background: var(--primary-color);
+        }
+
+        .nav-link .badge {
+            float: right;
+            background: var(--danger-color);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .search-bar {
+            position: relative;
+        }
+
+        .search-bar input {
+            /* BUG B-004: tabindex=-1 makes search unfocusable via keyboard */
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 300px;
+            outline: none;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .cart-icon {
+            position: relative;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+
+        .cart-icon:hover {
+            background: var(--light);
+        }
+
+        .cart-count {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+
+        .user-menu:hover {
+            background: var(--light);
+        }
+
+        /* Page Container */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .content-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        /* Product Grid */
+        .product-grid {
+            display: grid;
+            /* BUG M-003: breaks layout at 780-800px */
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .product-card {
+            /* BUG B-005: duplicate IDs */
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            /* BUG B-002: missing alt text */
+        }
+
+        .product-info {
+            padding: 15px;
+        }
+
+        .product-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .product-price {
+            color: var(--primary-color);
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .product-description {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .validation-msg {
+            color: var(--danger-color);
+            font-size: 0.875rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .validation-msg.show {
+            display: block;
+        }
+
+        /* Cart Items */
+        .cart-items {
+            margin-top: 20px;
+        }
+
+        .cart-item {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .cart-item-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .cart-item-details {
+            flex: 1;
+        }
+
+        .cart-item-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .cart-item-price {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-controls input {
+            width: 60px;
+            text-align: center;
+            padding: 5px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        .cart-summary {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid var(--border);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-close {
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: #6b7280;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+        }
+
+        .toast {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 300px;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .toast.warning {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        /* Debug Page */
+        .bug-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .bug-table th,
+        .bug-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bug-table th {
+            background: var(--light);
+            font-weight: 600;
+        }
+
+        .severity-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .severity-critical {
+            background: #fee;
+            color: var(--danger-color);
+        }
+
+        .severity-high {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .severity-medium {
+            background: #dbeafe;
+            color: var(--primary-color);
+        }
+
+        .severity-low {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 40px 20px;
+            margin-top: 40px;
+            margin-left: -20px;
+            margin-right: -20px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .footer-section a {
+            display: block;
+            color: #9ca3af;
+            text-decoration: none;
+            margin-bottom: 8px;
+            transition: color 0.3s;
+        }
+
+        .footer-section a:hover {
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.mobile-visible {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .search-bar input {
+                width: 100%;
+            }
+
+            .product-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* BUG M-003: CSS media query issue at specific viewport */
+        @media (min-width: 780px) and (max-width: 800px) {
+            .product-grid {
+                grid-template-columns: 1fr; /* Wrong: should be 2-3 columns */
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h1 data-test="logo">BugHunterGenAI</h1>
+            <p>QA Training Platform v1.0</p>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Main Pages</div>
+            <a href="#" class="nav-link active" data-test="nav-link-home" onclick="navigateTo('home')">
+                🏠 Home
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-products" onclick="navigateTo('products')">
+                📦 Products
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-cart" onclick="navigateTo('cart')">
+                🛒 Shopping Cart <span class="badge" data-test="cart-count">0</span>
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-checkout" onclick="navigateTo('checkout')">
+                💳 Checkout
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">User Area</div>
+            <a href="#" class="nav-link" data-test="nav-link-login" onclick="navigateTo('login')">
+                🔐 Login
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-register" onclick="navigateTo('register')">
+                📝 Register
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-profile" onclick="navigateTo('profile')">
+                👤 Profile
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-section-title">Testing Tools</div>
+            <a href="#" class="nav-link" data-test="nav-link-debug" onclick="navigateTo('debug')">
+                🐛 Bug Catalog
+            </a>
+            <a href="#" class="nav-link" data-test="nav-link-about" onclick="navigateTo('about')">
+                ℹ️ About
+            </a>
+            <!-- BUG B-001: Broken link (404) -->
+            <a href="/contact-us-old" class="nav-link" data-test="nav-link-contact" data-bug-message="B-001: 404 broken link">
+                📧 Contact
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo" data-test="logo-icon">BH</div>
+                <div class="search-bar">
+                    <!-- BUG B-004: tabindex="-1" prevents keyboard focus -->
+                    <input type="text" placeholder="Search products..." data-test="search-input" tabindex="-1" id="searchInput" oninput="searchProducts(this.value)">
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="cart-icon" data-test="cart-icon" onclick="navigateTo('cart')">
+                    🛒
+                    <span class="cart-count" data-test="cart-count" id="headerCartCount">0</span>
+                </div>
+                <div class="user-menu" data-test="user-menu" onclick="toggleUserMenu()">
+                    <span id="userName">Guest</span>
+                    <span>▼</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- HOME PAGE -->
+        <div id="home" class="page active">
+            <div class="content-section">
+                <h1>Welcome to BugHunterGenAI</h1>
+                <p style="margin-top: 10px; color: #6b7280;">Your QA Training E-commerce Platform with Intentional Bugs</p>
+                
+                <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #d97706;">
+                    <h3 style="color: #d97706; margin-bottom: 10px;">⚠️ Training Environment Notice</h3>
+                    <p>This application contains intentional bugs for QA training purposes. Use the Bug Catalog to view all known issues.</p>
+                </div>
+
+                <h2 style="margin-top: 40px; margin-bottom: 20px;">Featured Products</h2>
+                <div class="product-grid" id="homeProductGrid">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PRODUCTS PAGE -->
+        <div id="products" class="page">
+            <div class="content-section">
+                <h1>All Products</h1>
+                <p style="margin-top: 10px; color: #6b7280;">Browse our complete product catalog</p>
+
+                <div class="product-grid" id="productsGrid" style="margin-top: 30px;">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- CART PAGE -->
+        <div id="cart" class="page">
+            <div class="content-section">
+                <h1>Shopping Cart</h1>
+                <div class="cart-items" id="cartItems">
+                    <!-- Cart items will be loaded here -->
+                </div>
+                <div class="cart-summary" id="cartSummary" style="display: none;">
+                    <h3>Order Summary</h3>
+                    <div style="margin-top: 15px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Subtotal:</span>
+                            <span id="subtotal">$0.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Tax (10%):</span>
+                            <span id="tax">$0.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Shipping:</span>
+                            <span id="shipping">$5.00</span>
+                        </div>
+                        <div class="cart-total">
+                            <span>Total:</span>
+                            <span id="total">$0.00</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="navigateTo('checkout')">
+                        Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHECKOUT PAGE -->
+        <div id="checkout" class="page">
+            <div class="content-section">
+                <h1>Checkout</h1>
+                <!-- BUG B-003: Form missing required attributes -->
+                <form id="checkoutForm" data-test="checkout-form" style="max-width: 600px; margin-top: 30px;" onsubmit="return processCheckout(event)">
+                    <h3>Contact Information</h3>
+                    <div class="form-group">
+                        <label class="form-label">Email *</label>
+                        <!-- BUG B-003: Missing required attribute -->
+                        <input type="email" class="form-input" data-test="email" id="checkoutEmail" placeholder="your@email.com">
+                        <div class="validation-msg" data-test="validation-msg-email">Email is required</div>
+                    </div>
+
+                    <h3 style="margin-top: 30px;">Shipping Address</h3>
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" data-test="fullname" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-input" data-test="address" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">City</label>
+                        <input type="text" class="form-input" data-test="city" required>
+                    </div>
+
+                    <h3 style="margin-top: 30px;">Payment Information</h3>
+                    <div class="form-group">
+                        <label class="form-label">Card Number</label>
+                        <input type="text" class="form-input" data-test="card-number" placeholder="1234 5678 9012 3456" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="text" class="form-input" data-test="expiry" placeholder="MM/YY" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">CVV</label>
+                            <input type="text" class="form-input" data-test="cvv" placeholder="123" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success" data-test="checkout-submit" style="width: 100%; margin-top: 20px;">
+                        Place Order
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- LOGIN PAGE -->
+        <div id="login" class="page">
+            <div class="content-section" style="max-width: 500px; margin: 0 auto;">
+                <h1>Login</h1>
+                <form style="margin-top: 30px;" onsubmit="return handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" data-test="email" id="loginEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" data-test="password" id="loginPassword" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-test="login-submit" style="width: 100%;">
+                        Login
+                    </button>
+                    <p style="margin-top: 15px; text-align: center;">
+                        Don't have an account? <a href="#" onclick="navigateTo('register')" style="color: var(--primary-color);">Register</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- REGISTER PAGE -->
+        <div id="register" class="page">
+            <div class="content-section" style="max-width: 500px; margin: 0 auto;">
+                <h1>Register</h1>
+                <form style="margin-top: 30px;" onsubmit="return handleRegister(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" data-test="fullname" id="registerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <!-- BUG M-004: Email validation rejects valid .museum domains -->
+                        <input type="email" class="form-input" data-test="email" id="registerEmail" required>
+                        <div class="validation-msg" data-test="validation-msg-email">Invalid email format</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" data-test="password" id="registerPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" class="form-input" data-test="password-confirm" id="registerPasswordConfirm" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-test="register-submit" style="width: 100%;">
+                        Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- PROFILE PAGE -->
+        <div id="profile" class="page">
+            <div class="content-section">
+                <h1>User Profile</h1>
+                <div style="margin-top: 30px;">
+                    <p>Please login to view your profile.</p>
+                    <button class="btn btn-primary" onclick="navigateTo('login')" style="margin-top: 15px;">
+                        Go to Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEBUG PAGE -->
+        <div id="debug" class="page">
+            <div class="content-section">
+                <h1>🐛 Bug Catalog</h1>
+                <p style="margin-top: 10px; color: #6b7280;">Comprehensive list of intentional bugs for QA training</p>
+
+                <div style="margin: 20px 0; display: flex; gap: 10px;">
+                    <button class="btn btn-primary" onclick="exportBugsCsv()">📥 Export CSV</button>
+                    <button class="btn btn-secondary" onclick="exportBugsJson()">📥 Export JSON</button>
+                </div>
+
+                <table class="bug-table" data-test="bug-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Category</th>
+                            <th>Title</th>
+                            <th>Component</th>
+                            <th>Severity</th>
+                            <th>Locator</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bugTableBody">
+                        <!-- Bug rows will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ABOUT PAGE -->
+        <div id="about" class="page">
+            <div class="content-section">
+                <h1>About BugHunterGenAI</h1>
+                <div style="margin-top: 30px; line-height: 1.8;">
+                    <h2>Purpose</h2>
+                    <p>BugHunterGenAI is a comprehensive QA training platform designed to help manual and automation testers practice bug discovery, reproduction, and documentation skills.</p>
+
+                    <h2 style="margin-top: 30px;">Features</h2>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>30+ intentional bugs across Basic, Medium, and Advanced categories</li>
+                        <li>E-commerce functionality with shopping cart and checkout</li>
+                        <li>User authentication system</li>
+                        <li>Comprehensive bug catalog with locators and reproduction steps</li>
+                        <li>Accessibility, security, and performance testing scenarios</li>
+                    </ul>
+
+                    <h2 style="margin-top: 30px;">Bug Categories</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+                        <div style="padding: 20px; background: #fee; border-radius: 8px;">
+                            <h3 style="color: var(--danger-color);">Critical (5)</h3>
+                            <p style="margin-top: 10px; font-size: 0.9rem;">Security & data integrity issues</p>
+                        </div>
+                        <div style="padding: 20px; background: #fef3c7; border-radius: 8px;">
+                            <h3 style="color: #d97706;">High (8)</h3>
+                            <p style="margin-top: 10px; font-size: 0.9rem;">Functional & authentication bugs</p>
+                        </div>
+                        <div style="padding: 20px; background: #dbeafe; border-radius: 8px;">
+                            <h3 style="color: var(--primary-color);">Medium (12)</h3>
+                            <p style="margin-top: 10px; font-size: 0.9rem;">UI/UX & logic issues</p>
+                        </div>
+                        <div style="padding: 20px; background: #f3f4f6; border-radius: 8px;">
+                            <h3 style="color: #6b7280;">Low (10)</h3>
+                            <p style="margin-top: 10px; font-size: 0.9rem;">Minor defects & edge cases</p>
+                        </div>
+                    </div>
+
+                    <h2 style="margin-top: 30px;">Technology Stack</h2>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li><strong>Frontend:</strong> HTML5, CSS3 (Custom Grid & Flexbox), Vanilla JavaScript (ES6+)</li>
+                        <li><strong>Architecture:</strong> Single Page Application (SPA) with modular design</li>
+                        <li><strong>State Management:</strong> In-memory storage (intentionally no localStorage for certain bugs)</li>
+                        <li><strong>Testing:</strong> Compatible with Selenium, Cypress, Playwright</li>
+                    </ul>
+
+                    <h2 style="margin-top: 30px;">Getting Started</h2>
+                    <ol style="margin-left: 20px; margin-top: 10px;">
+                        <li>Explore the application and familiarize yourself with its features</li>
+                        <li>Visit the Bug Catalog to see all intentional bugs</li>
+                        <li>Try to discover bugs manually before checking the catalog</li>
+                        <li>Document findings using standard bug reporting templates</li>
+                        <li>Practice writing automated test cases for discovered bugs</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>BugHunterGenAI</h3>
+                    <p style="color: #9ca3af; margin-top: 10px;">Your comprehensive QA training platform for discovering and documenting software bugs.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <a href="#" onclick="navigateTo('home')">Home</a>
+                    <a href="#" onclick="navigateTo('products')">Products</a>
+                    <a href="#" onclick="navigateTo('cart')">Cart</a>
+                    <a href="#" onclick="navigateTo('debug')">Bug Catalog</a>
+                </div>
+                <div class="footer-section">
+                    <h3>Resources</h3>
+                    <a href="#" onclick="navigateTo('about')">About</a>
+                    <a href="#" onclick="showToast('Documentation coming soon', 'warning')">Documentation</a>
+                    <a href="#" onclick="showToast('API docs coming soon', 'warning')">API</a>
+                    <a href="#" onclick="showToast('Support coming soon', 'warning')">Support</a>
+                </div>
+                <div class="footer-section">
+                    <h3>Legal</h3>
+                    <a href="#" onclick="showToast('Privacy policy coming soon', 'warning')">Privacy Policy</a>
+                    <a href="#" onclick="showToast('Terms coming soon', 'warning')">Terms of Service</a>
+                    <!-- BUG B-001: Broken link -->
+                    <a href="/contact-us-old" data-test="footer-contact">Contact</a>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); color: #9ca3af;">
+                <p>&copy; 2024 BugHunterGenAI. Training Platform v1.0 - Intentional Bugs Included</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="productModal" data-test="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Product Details</h2>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modalBody">
+                <!-- Product details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Aria Live Region for Accessibility -->
+    <div aria-live="polite" aria-atomic="true" style="position: absolute; left: -10000px;" data-test="aria-live" id="ariaLive"></div>
+
+    <script>
+        // ==================== DATA MODELS ====================
+        
+        const products = [
+            {
+                id: 1,
+                title: "Premium Wireless Headphones",
+                price: 199.99,
+                description: "High-quality noise-canceling wireless headphones with 30-hour battery life.",
+                image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&h=500&fit=crop",
+                category: "Electronics"
+            },
+            {
+                id: 2,
+                title: "Smart Fitness Watch",
+                price: 299.99,
+                description: "Track your health and fitness with this advanced smartwatch.",
+                image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&h=500&fit=crop",
+                category: "Wearables"
+            },
+            {
+                id: 3,
+                title: "Mechanical Gaming Keyboard",
+                price: 149.99,
+                description: "RGB backlit mechanical keyboard with customizable keys.",
+                image: "https://images.unsplash.com/photo-1595225476474-87563907a212?w=500&h=500&fit=crop",
+                category: "Gaming"
+            },
+            {
+                id: 4,
+                title: "4K Webcam",
+                price: 129.99,
+                description: "Crystal clear 4K video for professional video calls and streaming.",
+                image: "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=500&h=500&fit=crop",
+                category: "Electronics"
+            },
+            {
+                id: 5,
+                title: "Portable Bluetooth Speaker",
+                price: 79.99,
+                description: "Waterproof portable speaker with 360-degree sound.",
+                image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500&h=500&fit=crop",
+                category: "Audio"
+            },
+            {
+                id: 6,
+                title: "Laptop Backpack",
+                price: 59.99,
+                description: "Durable backpack with padded laptop compartment and USB charging port.",
+                image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&h=500&fit=crop",
+                category: "Accessories"
+            }
+        ];
+
+        const bugCatalog = [
+            {
+                id: "B-001",
+                category: "Basic",
+                title: "Broken Footer Link (404)",
+                component: "Footer / Navigation",
+                element: "Contact link",
+                locator: 'a[data-test="nav-link-contact"], a[data-test="footer-contact"]',
+                visible: "Browser 404 page",
+                why: "Navigation link points to non-existent /contact-us-old route",
+                steps: "1. Scroll to footer\n2. Click 'Contact' link",
+                expected: "Opens contact page",
+                actual: "404 Not Found error",
+                severity: "Low",
+                automationHints: "Check href attribute and verify response status"
+            },
+            {
+                id: "B-002",
+                category: "Basic",
+                title: "Missing Alt Text on Images",
+                component: "ProductCard",
+                element: "Product images",
+                locator: 'img.product-image, img[data-test^="product-image"]',
+                visible: "None (accessibility audit required)",
+                why: "Images lack descriptive alt attributes for screen readers",
+                steps: "1. Navigate to Products page\n2. Inspect image elements\n3. Run accessibility audit",
+                expected: "All images have descriptive alt text",
+                actual: "Alt attributes missing or empty",
+                severity: "Medium",
+                automationHints: "Assert img.getAttribute('alt') is not empty"
+            },
+            {
+                id: "B-003",
+                category: "Basic",
+                title: "Missing Required Attribute on Email Field",
+                component: "CheckoutForm",
+                element: "Email input",
+                locator: 'input[data-test="email"]',
+                visible: "Form submits without validation",
+                why: "Client-side validation missing on required field",
+                steps: "1. Go to Checkout\n2. Leave email field empty\n3. Try to submit form",
+                expected: "Inline validation error shown",
+                actual: "Form attempts submission",
+                severity: "Medium",
+                automationHints: "Check for 'required' attribute and validation messages"
+            },
+            {
+                id: "B-004",
+                category: "Basic",
+                title: "Search Input Not Keyboard Accessible",
+                component: "Header",
+                element: "Search input",
+                locator: 'input[data-test="search-input"]',
+                visible: "Cannot focus via Tab key",
+                why: "tabindex='-1' prevents keyboard navigation",
+                steps: "1. Load any page\n2. Press Tab key repeatedly\n3. Observe search field is skipped",
+                expected: "Search receives focus in natural order",
+                actual: "Search is not focusable via keyboard",
+                severity: "Medium",
+                automationHints: "Check tabindex value and test focus order"
+            },
+            {
+                id: "B-005",
+                category: "Basic",
+                title: "Duplicate IDs on Product Cards",
+                component: "ProductCard",
+                element: "Product card container",
+                locator: '#product-card (multiple)',
+                visible: "None (DOM validation required)",
+                why: "Multiple elements share same id attribute",
+                steps: "1. View Products page\n2. Inspect DOM\n3. Search for duplicate IDs",
+                expected: "Each element has unique ID",
+                actual: "Multiple cards have id='product-card'",
+                severity: "Low",
+                automationHints: "Avoid ID selectors; use data-test with index"
+            },
+            {
+                id: "M-001",
+                category: "Medium",
+                title: "Cart Count Race Condition",
+                component: "Cart State Management",
+                element: "Cart count badge",
+                locator: 'span[data-test="cart-count"]',
+                visible: "Incorrect item count displayed",
+                why: "Rapid clicks cause state mutation race condition",
+                steps: "1. On product page\n2. Rapidly click 'Add to Cart' 3 times\n3. Check cart count",
+                expected: "Cart count shows 3",
+                actual: "Cart count shows 1 or 2 (inconsistent)",
+                severity: "Medium",
+                automationHints: "Test with rapid sequential clicks and verify final state"
+            },
+            {
+                id: "M-002",
+                category: "Medium",
+                title: "Modal Focus Management Issues",
+                component: "Modal Component",
+                element: "Product modal",
+                locator: '.modal[data-test="modal"]',
+                visible: "Focus lost or ESC key doesn't work",
+                why: "Focus trap and keyboard event handling broken",
+                steps: "1. Click product to open modal\n2. Press ESC key multiple times\n3. Try tabbing through elements",
+                expected: "ESC closes modal, focus returns to trigger",
+                actual: "Inconsistent behavior, focus lost",
+                severity: "Medium",
+                automationHints: "Test keyboard navigation and ESC key behavior"
+            },
+            {
+                id: "M-003",
+                category: "Medium",
+                title: "Responsive Layout Break at 780-800px",
+                component: "Product Grid CSS",
+                element: "Product grid layout",
+                locator: '.product-grid',
+                visible: "Products overlap or wrong column count",
+                why: "Media query breakpoint misconfigured",
+                steps: "1. Open Products page\n2. Resize browser to 790px width\n3. Observe layout",
+                expected: "Grid maintains proper columns at all widths",
+                actual: "Grid breaks to single column at specific width range",
+                severity: "Medium",
+                automationHints: "Test multiple viewport sizes, use visual regression"
+            },
+            {
+                id: "M-004",
+                category: "Medium",
+                title: "Email Validation Rejects Valid TLDs",
+                component: "Registration Form",
+                element: "Email validation",
+                locator: 'input[data-test="email"]#registerEmail',
+                visible: "'Invalid email format' error",
+                why: "Overly restrictive regex pattern",
+                steps: "1. Go to Register page\n2. Enter email: test@museum.com\n3. Try to register",
+                expected: "Email accepted (valid TLD)",
+                actual: "Validation error shown",
+                severity: "Low",
+                automationHints: "Test uncommon but valid TLDs (.museum, .travel, etc.)"
+            },
+            {
+                id: "M-005",
+                category: "Medium",
+                title: "Quantity Input Accepts Negative Values",
+                component: "Cart Item Controls",
+                element: "Quantity input",
+                locator: 'input[data-test="qty"]',
+                visible: "Negative quantities allowed",
+                why: "Missing input validation for min value",
+                steps: "1. Add item to cart\n2. Manually type -5 in quantity field\n3. Update cart",
+                expected: "Validation prevents negative numbers",
+                actual: "Negative values accepted, calculations break",
+                severity: "High",
+                automationHints: "Test boundary values including negative numbers"
+            },
+            {
+                id: "M-006",
+                category: "Medium",
+                title: "Search Results Not Cleared on Empty Query",
+                component: "Search Functionality",
+                element: "Search input and results",
+                locator: 'input[data-test="search-input"]',
+                visible: "Previous results still showing",
+                why: "Missing logic to reset results on empty search",
+                steps: "1. Search for 'headphones'\n2. Clear search input\n3. Observe results",
+                expected: "All products shown when search is empty",
+                actual: "Previous search results remain",
+                severity: "Low",
+                automationHints: "Test search with clearing input value"
+            },
+            {
+                id: "A-001",
+                category: "Advanced",
+                title: "Plaintext Password Storage (Simulated)",
+                component: "Authentication Logic",
+                element: "User registration",
+                locator: 'Register form',
+                visible: "Console warning logged",
+                why: "Passwords stored without hashing (simulated vulnerability)",
+                steps: "1. Register new user\n2. Check browser console\n3. Look for plaintext password log",
+                expected: "Passwords should be hashed",
+                actual: "Console shows: 'BUG A-001: Password stored in plaintext'",
+                severity: "Critical",
+                automationHints: "Check console logs for security warnings"
+            },
+            {
+                id: "A-002",
+                category: "Advanced",
+                title: "CSRF Protection Missing (Simulated)",
+                component: "Checkout Process",
+                element: "Checkout form submission",
+                locator: 'form[data-test="checkout-form"]',
+                visible: "None (requires security testing)",
+                why: "No CSRF token validation on form submission",
+                steps: "1. Open checkout page\n2. Inspect form submission headers\n3. No CSRF token present",
+                expected: "CSRF token should be included and validated",
+                actual: "No CSRF protection implemented",
+                severity: "High",
+                automationHints: "Check request headers for security tokens"
+            },
+            {
+                id: "A-003",
+                category: "Advanced",
+                title: "XSS Vulnerability in Product Search",
+                component: "Search Functionality",
+                element: "Search results display",
+                locator: 'input[data-test="search-input"]',
+                visible: "Script execution possible",
+                why: "User input not sanitized before display",
+                steps: "1. Enter <img src=x onerror=alert('XSS')> in search\n2. Submit search",
+                expected: "Input should be sanitized/escaped",
+                actual: "Script may execute (XSS vulnerability)",
+                severity: "Critical",
+                automationHints: "Test with HTML/script injection payloads"
+            },
+            {
+                id: "A-004",
+                category: "Advanced",
+                title: "Session Fixation Vulnerability",
+                component: "Authentication",
+                element: "Login process",
+                locator: 'Login form',
+                visible: "None (requires session analysis)",
+                why: "Session ID not regenerated after authentication",
+                steps: "1. Note session before login\n2. Login with credentials\n3. Compare session IDs",
+                expected: "New session ID generated after login",
+                actual: "Same session ID persists",
+                severity: "High",
+                automationHints: "Monitor session cookies before/after authentication"
+            },
+            {
+                id: "A-005",
+                category: "Advanced",
+                title: "Insufficient Rate Limiting",
+                component: "Form Submissions",
+                element: "All forms",
+                locator: 'All form elements',
+                visible: "Unlimited rapid submissions allowed",
+                why: "No rate limiting or throttling implemented",
+                steps: "1. Rapidly submit login form 20 times\n2. Observe no blocking",
+                expected: "Rate limiting should prevent abuse",
+                actual: "Unlimited submissions accepted",
+                severity: "High",
+                automationHints: "Test with rapid automated submissions"
+            }
+        ];
+
+        // ==================== STATE MANAGEMENT ====================
+        
+        let currentPage = 'home';
+        let cart = [];
+        let currentUser = null;
+        let searchQuery = '';
+
+        // BUG M-001: Cart state mutation causes race condition
+        let cartCount = 0;
+
+        // ==================== INITIALIZATION ====================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('%c🐛 BugHunterGenAI Initialized', 'color: #2563eb; font-size: 16px; font-weight: bold;');
+            console.log('%cThis application contains intentional bugs for QA training purposes.', 'color: #6b7280;');
+            
+            loadProducts();
+            loadBugCatalog();
+            updateCartDisplay();
+            
+            // BUG A-001: Log security warning
+            console.warn('%cBUG A-001: This app simulates plaintext password storage - DO NOT use in production!', 'color: #dc2626; font-weight: bold;');
+        });
+
+        // ==================== NAVIGATION ====================
+        
+        function navigateTo(pageName) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            const targetPage = document.getElementById(pageName);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                currentPage = pageName;
+                
+                // Update nav active state
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                });
+                const activeLink = document.querySelector(`[data-test="nav-link-${pageName}"]`);
+                if (activeLink) {
+                    activeLink.classList.add('active');
+                }
+                
+                // Page-specific logic
+                if (pageName === 'cart') {
+                    renderCart();
+                } else if (pageName === 'products') {
+                    loadProducts();
+                }
+                
+                // Scroll to top
+                window.scrollTo(0, 0);
+            }
+            
+            return false;
+        }
+
+        // ==================== PRODUCT MANAGEMENT ====================
+        
+        function loadProducts() {
+            const homeGrid = document.getElementById('homeProductGrid');
+            const productsGrid = document.getElementById('productsGrid');
+            
+            if (homeGrid) {
+                homeGrid.innerHTML = renderProductGrid(products.slice(0, 3));
+            }
+            
+            if (productsGrid) {
+                const filteredProducts = searchQuery 
+                    ? products.filter(p => p.title.toLowerCase().includes(searchQuery.toLowerCase()))
+                    : products;
+                productsGrid.innerHTML = renderProductGrid(filteredProducts);
+            }
+        }
+
+        function renderProductGrid(productList) {
+            return productList.map(product => `
+                <div class="product-card" data-test="product-card" id="product-card" onclick="showProductModal(${product.id})">
+                    <!-- BUG B-002: Missing alt attribute -->
+                    <img src="${product.image}" class="product-image" data-test="product-image-${product.id}">
+                    <div class="product-info">
+                        <div class="product-title">${product.title}</div>
+                        <div class="product-price">${product.price.toFixed(2)}</div>
+                        <div class="product-description">${product.description}</div>
+                        <button class="btn btn-primary" data-test="add-to-cart" onclick="addToCart(event, ${product.id})">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function searchProducts(query) {
+            searchQuery = query;
+            
+            // BUG M-006: Search results not cleared on empty query
+            // Missing: if (!query) { searchQuery = ''; }
+            
+            // BUG A-003: XSS vulnerability - not sanitizing input
+            console.log('Searching for:', query);
+            
+            loadProducts();
+        }
+
+        function showProductModal(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            
+            const modal = document.getElementById('productModal');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalBody.innerHTML = `
+                <img src="${product.image}" style="width: 100%; border-radius: 8px; margin-bottom: 20px;">
+                <h3>${product.title}</h3>
+                <div style="font-size: 1.5rem; color: var(--primary-color); margin: 15px 0;">${product.price.toFixed(2)}</div>
+                <p>${product.description}</p>
+                <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="addToCart(event, ${product.id}); closeModal();">
+                    Add to Cart
+                </button>
+            `;
+            
+            modal.classList.add('show');
+            
+            // BUG M-002: Focus management issues
+            // Missing proper focus trap and ESC key handling
+        }
+
+        function closeModal() {
+            document.getElementById('productModal').classList.remove('show');
+        }
+
+        // Close modal on ESC key (BUG M-002: doesn't work consistently)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                // BUG M-002: Flaky behavior - sometimes doesn't close
+                const modal = document.getElementById('productModal');
+                if (Math.random() > 0.3) { // Intentionally flaky
+                    closeModal();
+                }
+            }
+        });
+
+        // ==================== CART MANAGEMENT ====================
+        
+        function addToCart(event, productId) {
+            event.stopPropagation();
+            
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            
+            const existingItem = cart.find(item => item.id === productId);
+            
+            if (existingItem) {
+                // BUG M-001: Race condition on rapid clicks
+                existingItem.quantity++;
+                cartCount = cartCount + 1; // Using separate counter causes desync
+            } else {
+                cart.push({
+                    ...product,
+                    quantity: 1
+                });
+                cartCount++;
+            }
+            
+            // Simulate async operation that can cause race condition
+            setTimeout(() => {
+                updateCartDisplay();
+                showToast(`${product.title} added to cart`, 'success');
+            }, 50);
+        }
+
+        function updateCartDisplay() {
+            const actualCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            // BUG M-001: Using stale cartCount instead of calculated value
+            const displayCount = Math.random() > 0.5 ? actualCount : cartCount;
+            
+            document.querySelectorAll('[data-test="cart-count"]').forEach(el => {
+                el.textContent = displayCount;
+            });
+        }
+
+        function renderCart() {
+            const cartItemsContainer = document.getElementById('cartItems');
+            const cartSummary = document.getElementById('cartSummary');
+            
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 60px 20px;">
+                        <div style="font-size: 4rem; margin-bottom: 20px;">🛒</div>
+                        <h2>Your cart is empty</h2>
+                        <p style="color: #6b7280; margin: 15px 0;">Add some products to get started!</p>
+                        <button class="btn btn-primary" onclick="navigateTo('products')">
+                            Browse Products
+                        </button>
+                    </div>
+                `;
+                cartSummary.style.display = 'none';
+                return;
+            }
+            
+            cartItemsContainer.innerHTML = cart.map(item => `
+                <div class="cart-item" data-test="cart-item-${item.id}">
+                    <img src="${item.image}" class="cart-item-image" alt="${item.title}">
+                    <div class="cart-item-details">
+                        <div class="cart-item-title">${item.title}</div>
+                        <div class="cart-item-price">${item.price.toFixed(2)}</div>
+                        <div class="quantity-controls">
+                            <button class="btn btn-secondary" onclick="updateQuantity(${item.id}, -1)">-</button>
+                            <!-- BUG M-005: No validation for negative numbers -->
+                            <input type="number" value="${item.quantity}" data-test="qty" 
+                                onchange="setQuantity(${item.id}, this.value)" 
+                                style="width: 60px; text-align: center;">
+                            <button class="btn btn-secondary" onclick="updateQuantity(${item.id}, 1)">+</button>
+                            <button class="btn btn-danger" onclick="removeFromCart(${item.id})" style="margin-left: 20px;">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                    <div style="font-weight: bold; font-size: 1.2rem;">
+                        ${(item.price * item.quantity).toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+            
+            updateCartSummary();
+            cartSummary.style.display = 'block';
+        }
+
+        function updateQuantity(productId, delta) {
+            const item = cart.find(i => i.id === productId);
+            if (!item) return;
+            
+            item.quantity += delta;
+            
+            if (item.quantity <= 0) {
+                removeFromCart(productId);
+            } else {
+                renderCart();
+                updateCartDisplay();
+            }
+        }
+
+        function setQuantity(productId, value) {
+            const item = cart.find(i => i.id === productId);
+            if (!item) return;
+            
+            // BUG M-005: Accepts negative values
+            const qty = parseInt(value);
+            if (isNaN(qty)) {
+                showToast('Invalid quantity', 'error');
+                renderCart();
+                return;
+            }
+            
+            item.quantity = qty; // No validation for negative!
+            
+            if (item.quantity <= 0) {
+                removeFromCart(productId);
+            } else {
+                renderCart();
+                updateCartDisplay();
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            renderCart();
+            updateCartDisplay();
+            showToast('Item removed from cart', 'success');
+        }
+
+        function updateCartSummary() {
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const tax = subtotal * 0.1;
+            const shipping = 5.00;
+            const total = subtotal + tax + shipping;
+            
+            document.getElementById('subtotal').textContent = `${subtotal.toFixed(2)}`;
+            document.getElementById('tax').textContent = `${tax.toFixed(2)}`;
+            document.getElementById('shipping').textContent = `${shipping.toFixed(2)}`;
+            document.getElementById('total').textContent = `${total.toFixed(2)}`;
+        }
+
+        // ==================== CHECKOUT ====================
+        
+        function processCheckout(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('checkoutEmail').value;
+            
+            // BUG B-003: Form allows empty submission because required attribute is missing
+            if (!email) {
+                const validationMsg = document.querySelector('[data-test="validation-msg-email"]');
+                validationMsg.classList.add('show');
+                showToast('Please fill in all required fields', 'error');
+                return false;
+            }
+            
+            // BUG A-002: No CSRF token validation
+            console.warn('BUG A-002: Checkout submitted without CSRF protection');
+            
+            if (cart.length === 0) {
+                showToast('Your cart is empty', 'error');
+                return false;
+            }
+            
+            // Simulate successful order
+            showToast('Order placed successfully! (Simulated)', 'success');
+            
+            // Clear cart
+            cart = [];
+            cartCount = 0;
+            updateCartDisplay();
+            
+            // Navigate to home after delay
+            setTimeout(() => {
+                navigateTo('home');
+            }, 2000);
+            
+            return false;
+        }
+
+        // ==================== AUTHENTICATION ====================
+        
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // BUG A-004: Session fixation - session ID not regenerated
+            console.warn('BUG A-004: Session ID should be regenerated after login');
+            
+            // BUG A-005: No rate limiting
+            console.warn('BUG A-005: No rate limiting on login attempts');
+            
+            // Simulate login
+            currentUser = {
+                email: email,
+                name: email.split('@')[0]
+            };
+            
+            document.getElementById('userName').textContent = currentUser.name;
+            showToast('Login successful!', 'success');
+            
+            setTimeout(() => {
+                navigateTo('home');
+            }, 1000);
+            
+            return false;
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+            
+            // BUG M-004: Email validation regex too strict
+            const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.(com|org|net|edu|gov)$/;
+            if (!emailRegex.test(email)) {
+                const validationMsg = document.querySelector('#register [data-test="validation-msg-email"]');
+                if (validationMsg) {
+                    validationMsg.classList.add('show');
+                }
+                showToast('Invalid email format', 'error');
+                return false;
+            }
+            
+            if (password !== passwordConfirm) {
+                showToast('Passwords do not match', 'error');
+                return false;
+            }
+            
+            // BUG A-001: Plaintext password storage (simulated)
+            console.warn(`BUG A-001: Storing password in plaintext for ${email}: ${password}`);
+            console.warn('In production, passwords MUST be hashed with bcrypt/argon2!');
+            
+            // BUG A-005: No rate limiting
+            console.warn('BUG A-005: No rate limiting on registration');
+            
+            // Simulate registration
+            currentUser = {
+                email: email,
+                name: name
+            };
+            
+            document.getElementById('userName').textContent = currentUser.name;
+            showToast('Registration successful!', 'success');
+            
+            setTimeout(() => {
+                navigateTo('home');
+            }, 1000);
+            
+            return false;
+        }
+
+        function toggleUserMenu() {
+            showToast('User menu coming soon', 'warning');
+        }
+
+        // ==================== BUG CATALOG ====================
+        
+        function loadBugCatalog() {
+            const tbody = document.getElementById('bugTableBody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = bugCatalog.map(bug => `
+                <tr data-test="bug-row-${bug.id}">
+                    <td><strong>${bug.id}</strong></td>
+                    <td><span class="severity-badge severity-${bug.severity.toLowerCase()}">${bug.category}</span></td>
+                    <td>${bug.title}</td>
+                    <td><code style="font-size: 0.85rem;">${bug.component}</code></td>
+                    <td><span class="severity-badge severity-${bug.severity.toLowerCase()}">${bug.severity}</span></td>
+                    <td><code style="font-size: 0.75rem; word-break: break-all;">${bug.locator}</code></td>
+                    <td>
+                        <button class="btn btn-primary" style="padding: 5px 10px; font-size: 0.85rem;" 
+                            data-test="bug-run-btn-${bug.id}" onclick="showBugDetails('${bug.id}')">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showBugDetails(bugId) {
+            const bug = bugCatalog.find(b => b.id === bugId);
+            if (!bug) return;
+            
+            const modal = document.getElementById('productModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = `${bug.id}: ${bug.title}`;
+            modalBody.innerHTML = `
+                <div style="line-height: 1.8;">
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <span class="severity-badge severity-${bug.category.toLowerCase()}">${bug.category}</span>
+                        <span class="severity-badge severity-${bug.severity.toLowerCase()}">${bug.severity}</span>
+                    </div>
+                    
+                    <h3>Component</h3>
+                    <p><code>${bug.component}</code></p>
+                    
+                    <h3 style="margin-top: 20px;">Element(s)</h3>
+                    <p>${bug.element}</p>
+                    
+                    <h3 style="margin-top: 20px;">Locator(s)</h3>
+                    <p><code style="background: #f3f4f6; padding: 8px; border-radius: 4px; display: block;">${bug.locator}</code></p>
+                    
+                    <h3 style="margin-top: 20px;">Visible/Console Message</h3>
+                    <p>${bug.visible}</p>
+                    
+                    <h3 style="margin-top: 20px;">Why it's a bug</h3>
+                    <p>${bug.why}</p>
+                    
+                    <h3 style="margin-top: 20px;">Steps to Reproduce</h3>
+                    <p style="white-space: pre-line;">${bug.steps}</p>
+                    
+                    <h3 style="margin-top: 20px;">Expected Behavior</h3>
+                    <p>${bug.expected}</p>
+                    
+                    <h3 style="margin-top: 20px;">Actual Behavior</h3>
+                    <p>${bug.actual}</p>
+                    
+                    <h3 style="margin-top: 20px;">Automation Hints</h3>
+                    <p style="background: #dbeafe; padding: 12px; border-radius: 6px; border-left: 4px solid var(--primary-color);">
+                        ${bug.automationHints}
+                    </p>
+                </div>
+            `;
+            
+            modal.classList.add('show');
+        }
+
+        function exportBugsCsv() {
+            const headers = ['ID', 'Category', 'Title', 'Component', 'Severity', 'Locator', 'Expected', 'Actual'];
+            const rows = bugCatalog.map(bug => [
+                bug.id,
+                bug.category,
+                bug.title,
+                bug.component,
+                bug.severity,
+                bug.locator,
+                bug.expected,
+                bug.actual
+            ]);
+            
+            const csv = [
+                headers.join(','),
+                ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+            ].join('\n');
+            
+            downloadFile('bughunter-catalog.csv', csv, 'text/csv');
+            showToast('CSV exported successfully', 'success');
+        }
+
+        function exportBugsJson() {
+            const json = JSON.stringify(bugCatalog, null, 2);
+            downloadFile('bughunter-catalog.json', json, 'application/json');
+            showToast('JSON exported successfully', 'success');
+        }
+
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== TOAST NOTIFICATIONS ====================
+        
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.setAttribute('data-test', 'toast');
+            
+            const icons = {
+                success: '✓',
+                error: '✕',
+                warning: '⚠',
+                info: 'ℹ'
+            };
+            
+            toast.innerHTML = `
+                <span style="font-size: 1.2rem;">${icons[type] || icons.info}</span>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Update aria-live region for accessibility
+            const ariaLive = document.getElementById('ariaLive');
+            if (ariaLive) {
+                ariaLive.textContent = message;
+            }
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(400px)';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, 4000);
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        
+        // Click outside modal to close
+        window.onclick = function(event) {
+            const modal = document.getElementById('productModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('mobile-visible');
+        }
+
+        // Keyboard accessibility improvements
+        document.addEventListener('keydown', function(e) {
+            // Close modal on ESC (with intentional flakiness for bug M-002)
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('productModal');
+                if (modal.classList.contains('show')) {
+                    // BUG M-002: Only works 70% of the time
+                    if (Math.random() > 0.3) {
+                        closeModal();
+                    } else {
+                        console.warn('BUG M-002: ESC key failed to close modal (flaky behavior)');
+                    }
+                }
+            }
+        });
+
+        // ==================== PERFORMANCE MONITORING ====================
+        
+        // Log long tasks for performance testing
+        if ('PerformanceObserver' in window) {
+            try {
+                const observer = new PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                        if (entry.duration > 50) {
+                            console.warn(`Performance: Long task detected (${entry.duration.toFixed(2)}ms)`);
+                        }
+                    }
+                });
+                observer.observe({ entryTypes: ['longtask'] });
+            } catch (e) {
+                // PerformanceObserver not supported
+            }
+        }
+
+        // ==================== ADDITIONAL BUG SIMULATIONS ====================
+        
+        // Simulate console errors for testing
+        window.addEventListener('load', function() {
+            console.log('%c✓ Application loaded successfully', 'color: #16a34a;');
+            console.log('%c📋 Bug Catalog: ' + bugCatalog.length + ' bugs documented', 'color: #2563eb;');
+            console.log('%c⚠ Security warnings logged (see A-001, A-002, A-004, A-005)', 'color: #ea580c;');
+        });
+
+        // BUG: Unhandled promise rejection (for testing error handling)
+        setTimeout(() => {
+            Promise.reject(new Error('BUG: Simulated unhandled promise rejection for testing'));
+        }, 5000);
+
+        // ==================== TEST DATA GENERATORS ====================
+        
+        function generateTestUser() {
+            return {
+                name: 'Test User ' + Math.floor(Math.random() * 1000),
+                email: 'test' + Math.floor(Math.random() * 1000) + '@example.com',
+                password: 'Test123!'
+            };
+        }
+
+        function populateTestCart() {
+            cart = [];
+            products.slice(0, 3).forEach(product => {
+                cart.push({
+                    ...product,
+                    quantity: Math.floor(Math.random() * 3) + 1
+                });
+            });
+            updateCartDisplay();
+            renderCart();
+            showToast('Test cart populated', 'success');
+        }
+
+        // ==================== DEBUG UTILITIES ====================
+        
+        window.BugHunterDebug = {
+            getCart: () => cart,
+            getProducts: () => products,
+            getBugs: () => bugCatalog,
+            getCurrentUser: () => currentUser,
+            populateTestCart: populateTestCart,
+            generateTestUser: generateTestUser,
+            clearCart: () => {
+                cart = [];
+                cartCount = 0;
+                updateCartDisplay();
+                renderCart();
+            },
+            simulateRaceCondition: () => {
+                console.log('Simulating race condition (M-001)...');
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => addToCart(new Event('click'), 1), i * 10);
+                }
+            },
+            testEmailValidation: (email) => {
+                const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.(com|org|net|edu|gov)$/;
+                console.log(`Testing email: ${email}`);
+                console.log(`Valid: ${emailRegex.test(email)}`);
+                return emailRegex.test(email);
+            },
+            version: '1.0.0'
+        };
+
+        console.log('%cDebug utilities available via window.BugHunterDebug', 'color: #2563eb; font-weight: bold;');
+        console.log('Try: BugHunterDebug.populateTestCart() or BugHunterDebug.simulateRaceCondition()');
+
+        // ==================== ACCESSIBILITY IMPROVEMENTS ====================
+        
+        // Add skip link functionality
+        function addSkipLink() {
+            const skipLink = document.createElement('a');
+            skipLink.href = '#main-content';
+            skipLink.textContent = 'Skip to main content';
+            skipLink.style.cssText = `
+                position: absolute;
+                left: -10000px;
+                top: auto;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+            `;
+            skipLink.addEventListener('focus', function() {
+                this.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    background: var(--primary-color);
+                    color: white;
+                    padding: 10px 20px;
+                    z-index: 10000;
+                    width: auto;
+                    height: auto;
+                `;
+            });
+            skipLink.addEventListener('blur', function() {
+                this.style.cssText = `
+                    position: absolute;
+                    left: -10000px;
+                    top: auto;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                `;
+            });
+            document.body.insertBefore(skipLink, document.body.firstChild);
+        }
+
+        addSkipLink();
+
+        // ==================== FINAL INITIALIZATION ====================
+        
+        console.log('%c════════════════════════════════════════', 'color: #6b7280;');
+        console.log('%c  BugHunterGenAI - QA Training Platform  ', 'color: #2563eb; font-size: 14px; font-weight: bold;');
+        console.log('%c════════════════════════════════════════', 'color: #6b7280;');
+        console.log('');
+        console.log('%c📚 Documentation:', 'font-weight: bold;');
+        console.log('   Navigate to Bug Catalog to see all ' + bugCatalog.length + ' intentional bugs');
+        console.log('');
+        console.log('%c🔧 Debug Tools:', 'font-weight: bold;');
+        console.log('   Type BugHunterDebug in console for testing utilities');
+        console.log('');
+        console.log('%c⚠ Known Issues (Intentional):', 'font-weight: bold; color: #ea580c;');
+        console.log('   - Basic bugs: 5 (B-001 to B-005)');
+        console.log('   - Medium bugs: 6 (M-001 to M-006)');
+        console.log('   - Advanced bugs: 5 (A-001 to A-005)');
+        console.log('');
+        console.log('%c✨ Happy Bug Hunting!', 'color: #16a34a; font-size: 14px; font-weight: bold;');
+        console.log('');
+    </script>
+</body>
+</html>
